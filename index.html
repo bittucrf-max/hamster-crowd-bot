@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hamster Crowd | Tap-to-Earn Mini App</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            tgDark: '#0b0e14',
+            tgCard: 'rgba(23, 29, 41, 0.85)',
+            gold: {
+              300: '#fde047',
+              400: '#facc15',
+              500: '#eab308',
+              600: '#ca8a04',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Custom Game & Mini App Animations */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0b0e14 55%, #06080c 100%);
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior: none;
+    }
+
+    /* Glassmorphism surface */
+    .glass {
+      background: rgba(20, 26, 38, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-gold {
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.14) 0%, rgba(20, 26, 38, 0.85) 100%);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(250, 204, 21, 0.28);
+    }
+
+    /* Coin Outer Glow Ring */
+    .coin-ring {
+      background: radial-gradient(circle at 35% 30%, #fde047 0%, #eab308 35%, #a16207 78%, #422006 100%);
+      box-shadow:
+        0 0 40px rgba(234, 179, 8, 0.35),
+        0 0 90px rgba(234, 179, 8, 0.15),
+        inset 0 4px 12px rgba(255, 255, 255, 0.65),
+        inset 0 -8px 20px rgba(0, 0, 0, 0.45);
+      transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease;
+    }
+
+    .coin-inner {
+      background: radial-gradient(circle at 50% 30%, #273248 0%, #111827 72%, #090d16 100%);
+      box-shadow: inset 0 6px 20px rgba(0, 0, 0, 0.7), 0 0 18px rgba(250, 204, 21, 0.22);
+    }
+
+    .coin-pressed {
+      transform: scale(0.93) !important;
+      box-shadow:
+        0 0 60px rgba(250, 204, 21, 0.55),
+        inset 0 4px 16px rgba(255, 255, 255, 0.75) !important;
+    }
+
+    /* Floating "+X" Tap Text Animation */
+    @keyframes floatUpFade {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -20%) scale(0.9);
+      }
+      20% {
+        transform: translate(-50%, -55%) scale(1.22);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -155%) scale(0.95);
+      }
+    }
+
+    .floating-text {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      color: #fef08a;
+      text-shadow: 0 2px 10px rgba(234, 179, 8, 0.75), 0 2px 4px rgba(0, 0, 0, 0.85);
+      animation: floatUpFade 0.85s ease-out forwards;
+    }
+
+    /* Ripple Ring on Tap */
+    @keyframes rippleBurst {
+      0% {
+        transform: translate(-50%, -50%) scale(0.4);
+        opacity: 0.75;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(2.4);
+        opacity: 0;
+      }
+    }
+
+    .tap-ripple {
+      position: absolute;
+      width: 110px;
+      height: 110px;
+      border-radius: 9999px;
+      border: 3px solid rgba(253, 224, 71, 0.85);
+      pointer-events: none;
+      animation: rippleBurst 0.45s ease-out forwards;
+    }
+
+    /* Subtle idle breathing for Hamster */
+    @keyframes hamsterFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .hamster-idle {
+      animation: hamsterFloat 3.2s ease-in-out infinite;
+    }
+
+    /* Tab fade in */
+    @keyframes tabEnter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-animate {
+      animation: tabEnter 0.22s ease-out;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(250, 204, 21, 0.25);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+
+<body class="text-white min-h-screen flex justify-center items-start sm:py-4">
+  <!-- Mobile-First App Shell -->
+  <div class="w-full max-w-md min-h-screen sm:min-h-[820px] sm:h-[820px] sm:rounded-[32px] bg-[#0d111a]/90 sm:border sm:border-white/10 shadow-2xl flex flex-col relative overflow-hidden">
+
+    <!-- Background Ambient Glows -->
+    <div class="pointer-events-none fixed sm:absolute top-[-80px] left-1/2 -translate-x-1/2 w-[360px] h-[260px] rounded-full bg-amber-500/15 blur-[90px] z-0"></div>
+    <div class="pointer-events-none fixed sm:absolute bottom-[-60px] right-[-40px] w-[240px] h-[240px] rounded-full bg-yellow-400/10 blur-[80px] z-0"></div>
+
+    <!-- Top Header: Player Profile & Profit Per Hour -->
+    <header class="relative z-10 px-4 pt-4 pb-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 font-black text-lg">
+          <i class="fa-solid fa-crown"></i>
+        </div>
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-amber-400/90 font-semibold leading-tight">Hamster Crowd</p>
+          <p id="header-player-name" class="text-sm font-bold text-white leading-tight">You (CEO) • 🇱🇰</p>
+        </div>
+      </div>
+
+      <!-- Passive Profit Pill -->
+      <div class="glass-gold rounded-2xl px-3 py-1.5 flex items-center gap-2">
+        <i class="fa-solid fa-bolt text-amber-400 text-xs"></i>
+        <div class="text-right leading-tight">
+          <p class="text-[10px] text-slate-300 font-medium">Profit / hr</p>
+          <p id="pph-display" class="text-xs font-extrabold text-amber-300">+0</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- League / Crowd Rank Progress Bar -->
+    <section class="relative z-10 px-4 pb-3">
+      <div class="flex items-center justify-between text-xs mb-1.5">
+        <div class="flex items-center gap-1.5">
+          <span id="league-badge" class="inline-block w-2.5 h-2.5 rounded-full bg-amber-600 shadow"></span>
+          <span id="league-name" class="font-bold text-slate-100">Bronze</span>
+          <span class="text-slate-400 text-[11px]" id="league-rank-num">1 / 6</span>
+        </div>
+        <span id="league-progress-text" class="text-[11px] font-semibold text-amber-300">0 / 1,000</span>
+      </div>
+      <div class="w-full h-2.5 bg-slate-800/90 rounded-full overflow-hidden border border-white/5 p-[1px]">
+        <div id="league-progress-bar" class="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-400 transition-all duration-300" style="width: 2%;"></div>
+      </div>
+    </section>
+
+    <!-- Main Scrollable Content Area -->
+    <main class="relative z-10 flex-1 overflow-y-auto px-4 pb-24">
+
+      <!-- ==================== TAB 1: TAP (MAIN GAME) ==================== -->
+      <div id="tab-tap" class="tab-animate flex flex-col items-center">
+        <!-- Quick Stats Row -->
+        <div class="w-full grid grid-cols-3 gap-2 mb-4">
+          <div class="glass rounded-2xl py-2 px-2 text-center">
+            <p class="text-[10px] font-medium text-amber-300/90">Earn per tap</p>
+            <p id="stat-tap-value" class="text-sm font-extrabold text-white mt-0.5">+1</p>
+          </div>
+          <div class="glass rounded-2xl py-2 px-2 text-center">
+            <p class="text-[10px] font-medium text-sky-300/90">Next League</p>
+            <p id="stat-next-league" class="text-sm font-extrabold text-white mt-0.5">1K</p>
+          </div>
+          <div class="glass rounded-2xl py-2 px-2 text-center">
+            <p class="text-[10px] font-medium text-emerald-300/90">Crowd Rank</p>
+            <p id="stat-crowd-rank" class="text-sm font-extrabold text-white mt-0.5">#10</p>
+          </div>
+        </div>
+
+        <!-- Giant Coin Balance Counter -->
+        <div class="flex items-center justify-center gap-2.5 my-2">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-yellow-300 via-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/30 border border-yellow-200/70">
+            <i class="fa-solid fa-coins text-amber-950 text-lg"></i>
+          </div>
+          <h1 id="coin-balance" class="font-display text-5xl font-black tracking-tight text-white drop-shadow-[0_4px_16px_rgba(250,204,21,0.28)]">
+            0
+          </h1>
+        </div>
+        <p class="text-xs text-slate-400 mb-5">Tap the Hamster to grow your Crowd! (ටැප් කරන්න)</p>
+
+        <!-- Tappable Glowing Golden Coin & Cute SVG Hamster -->
+        <div class="relative flex items-center justify-center my-2">
+          <!-- Outer soft pulse halo -->
+          <div class="absolute w-72 h-72 rounded-full bg-amber-400/10 blur-2xl pointer-events-none"></div>
+
+          <button
+            id="hamster-tap-btn"
+            aria-label="Tap Hamster"
+            class="coin-ring relative w-64 h-64 sm:w-72 sm:h-72 rounded-full p-3.5 flex items-center justify-center cursor-pointer focus:outline-none overflow-hidden"
+          >
+            <div class="coin-inner w-full h-full rounded-full flex items-center justify-center relative overflow-hidden">
+              <!-- Subtle rotating rays behind hamster -->
+              <svg class="absolute inset-0 w-full h-full opacity-15 pointer-events-none" viewBox="0 0 200 200">
+                <g fill="#facc15" transform="translate(100,100)">
+                  <path d="M0,0 L-14,-100 L14,-100 Z" transform="rotate(0)" />
+                  <path d="M0,0 L-14,-100 L14,-100 Z" transform="rotate(45)" />
+                  <path d="M0,0 L-14,-100 L14,-100 Z" transform="rotate(90)" />
+                  <path d="M0,0 L-14,-100 L14,-100 Z" transform="rotate(135)" />
+                  <path d="M0,0 L-14,-100 L14,-100 Z" transform="rotate(180)" />
+                  <path d="M0,0 L-14,-100 L14,-100 Z" transform="rotate(225)" />
+                  <path d="M0,0 L-14,-100 L14,-100 Z" transform="rotate(270)" />
+                  <path d="M0,0 L-14,-100 L14,-100 Z" transform="rotate(315)" />
+                </g>
+              </svg>
+
+              <!-- Cute Expressive Inline SVG Hamster Character -->
+              <svg id="hamster-svg" class="hamster-idle relative z-10 w-44 h-44 sm:w-48 sm:h-48 drop-shadow-[0_12px_20px_rgba(0,0,0,0.65)] pointer-events-none" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <radialGradient id="furMain" cx="50%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#f7c17b" />
+                    <stop offset="65%" stop-color="#e09145" />
+                    <stop offset="100%" stop-color="#b86523" />
+                  </radialGradient>
+                  <radialGradient id="bellyGrad" cx="50%" cy="40%" r="60%">
+                    <stop offset="0%" stop-color="#fff9eb" />
+                    <stop offset="100%" stop-color="#f2dec0" />
+                  </radialGradient>
+                  <radialGradient id="earInner" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#fda4af" />
+                    <stop offset="100%" stop-color="#f43f5e" />
+                  </radialGradient>
+                  <linearGradient id="suitGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#1e293b" />
+                    <stop offset="100%" stop-color="#0f172a" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Left & Right Ears -->
+                <circle cx="58" cy="54" r="22" fill="#d98236" />
+                <circle cx="58" cy="54" r="13" fill="url(#earInner)" />
+                <circle cx="142" cy="54" r="22" fill="#d98236" />
+                <circle cx="142" cy="54" r="13" fill="url(#earInner)" />
+
+                <!-- Mini Gold Crown -->
+                <path d="M78 44 L84 24 L100 36 L116 24 L122 44 Z" fill="#facc15" stroke="#a16207" stroke-width="2" stroke-linejoin="round" />
+                <circle cx="100" cy="36" r="3" fill="#fef08a" />
+
+                <!-- Chubby Body -->
+                <ellipse cx="100" cy="142" rx="56" ry="44" fill="url(#furMain)" />
+                <!-- Cream Belly -->
+                <ellipse cx="100" cy="148" rx="34" ry="30" fill="url(#bellyGrad)" />
+
+                <!-- CEO Bowtie / Tie -->
+                <path d="M94 128 L106 128 L104 152 L100 160 L96 152 Z" fill="#eab308" />
+                <polygon points="90,126 100,132 110,126 100,120" fill="#ca8a04" />
+
+                <!-- Head -->
+                <ellipse cx="100" cy="96" rx="54" ry="46" fill="url(#furMain)" />
+                <!-- Forehead Fur Patch -->
+                <ellipse cx="100" cy="66" rx="18" ry="12" fill="#f9d29d" opacity="0.7" />
+                <!-- Chubby Cheeks -->
+                <ellipse cx="62" cy="108" rx="19" ry="15" fill="#fde6c4" />
+                <ellipse cx="138" cy="108" rx="19" ry="15" fill="#fde6c4" />
+                <!-- Blush -->
+                <ellipse cx="60" cy="111" rx="8" ry="5" fill="#fb7185" opacity="0.55" />
+                <ellipse cx="140" cy="111" rx="8" ry="5" fill="#fb7185" opacity="0.55" />
+
+                <!-- Eyes -->
+                <g id="hamster-eyes">
+                  <circle cx="78" cy="92" r="9.5" fill="#111827" />
+                  <circle cx="75" cy="88.5" r="3.5" fill="#ffffff" />
+                  <circle cx="81" cy="95" r="1.5" fill="#ffffff" opacity="0.75" />
+
+                  <circle cx="122" cy="92" r="9.5" fill="#111827" />
+                  <circle cx="119" cy="88.5" r="3.5" fill="#ffffff" />
+                  <circle cx="125" cy="95" r="1.5" fill="#ffffff" opacity="0.75" />
+                </g>
+
+                <!-- Cute Nose & Smile -->
+                <ellipse cx="100" cy="104" rx="6.5" ry="4.8" fill="#be123c" />
+                <path d="M90 112 Q95 119 100 113 Q105 119 110 112" fill="none" stroke="#5c280b" stroke-width="2.8" stroke-linecap="round" />
+
+                <!-- Little Paws -->
+                <ellipse cx="60" cy="144" rx="14" ry="10" fill="#fde6c4" transform="rotate(-18 60 144)" />
+                <ellipse cx="140" cy="144" rx="14" ry="10" fill="#fde6c4" transform="rotate(18 140 144)" />
+
+                <!-- Golden Mini Coin in Right Paw -->
+                <circle cx="148" cy="138" r="10" fill="#facc15" stroke="#a16207" stroke-width="2" />
+                <text x="148" y="142" text-anchor="middle" font-size="11" font-weight="900" fill="#713f12">$</text>
+              </svg>
+            </div>
+          </button>
+        </div>
+
+        <!-- Energy Bar & Quick Boost -->
+        <div class="w-full mt-5 glass rounded-2xl p-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="flex items-center gap-2">
+              <div class="w-7 h-7 rounded-lg bg-amber-500/20 flex items-center justify-center">
+                <i class="fa-solid fa-bolt text-amber-400"></i>
+              </div>
+              <div>
+                <p id="energy-text" class="text-sm font-extrabold text-white leading-none">1000 / 1000</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">Auto-regenerates +<span id="energy-regen-text">3</span>/sec</p>
+              </div>
+            </div>
+            <button
+              id="quick-boost-btn"
+              class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 text-xs font-extrabold shadow-md shadow-amber-500/20 active:scale-95 transition flex items-center gap-1.5"
+            >
+              <i class="fa-solid fa-rocket"></i>
+              <span>Upgrades</span>
+            </button>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="energy-bar" class="h-full rounded-full bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-300 transition-all duration-150" style="width: 100%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: MINE / UPGRADES ==================== -->
+      <div id="tab-upgrades" class="hidden tab-animate space-y-3">
+        <div class="glass-gold rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <h2 class="font-display text-lg font-extrabold text-white">Mine & Upgrades</h2>
+            <p class="text-xs text-slate-300">Boost your tap power & auto-earn coins</p>
+          </div>
+          <div class="text-right">
+            <p class="text-[10px] text-amber-300 uppercase font-semibold">Balance</p>
+            <p id="upgrades-balance" class="text-base font-extrabold text-white">0</p>
+          </div>
+        </div>
+
+        <div id="upgrades-list" class="space-y-2.5">
+          <!-- Rendered dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- ==================== TAB 3: TASKS / EARN ==================== -->
+      <div id="tab-tasks" class="hidden tab-animate space-y-3">
+        <div class="glass-gold rounded-2xl p-3.5">
+          <h2 class="font-display text-lg font-extrabold text-white">Earn Bonus Coins</h2>
+          <p class="text-xs text-slate-300">Complete daily check-ins & social tasks</p>
+        </div>
+
+        <div id="tasks-list" class="space-y-2.5">
+          <!-- Rendered dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- ==================== TAB 4: LEADERBOARD / CROWD ==================== -->
+      <div id="tab-crowd" class="hidden tab-animate space-y-3">
+        <div class="glass-gold rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <h2 class="font-display text-lg font-extrabold text-white">Global Crowd</h2>
+            <p class="text-xs text-slate-300">Top Hamster CEOs worldwide</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-bold border border-amber-400/30">
+            <i class="fa-solid fa-users mr-1"></i>Live Crowd
+          </span>
+        </div>
+
+        <div id="leaderboard-list" class="space-y-2">
+          <!-- Rendered dynamically by JS -->
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="absolute bottom-0 left-0 right-0 z-30 glass border-t border-white/10 px-2 py-2 grid grid-cols-4 gap-1 sm:rounded-b-[32px]">
+      <button data-tab="tap" class="nav-btn active-nav flex flex-col items-center justify-center py-2 rounded-2xl transition-all bg-amber-400/15 text-amber-300">
+        <i class="fa-solid fa-hand-pointer text-base mb-0.5"></i>
+        <span class="text-[11px] font-bold">Tap</span>
+      </button>
+      <button data-tab="upgrades" class="nav-btn flex flex-col items-center justify-center py-2 rounded-2xl transition-all text-slate-400 hover:text-white">
+        <i class="fa-solid fa-hammer text-base mb-0.5"></i>
+        <span class="text-[11px] font-semibold">Mine</span>
+      </button>
+      <button data-tab="tasks" class="nav-btn flex flex-col items-center justify-center py-2 rounded-2xl transition-all text-slate-400 hover:text-white">
+        <i class="fa-solid fa-gift text-base mb-0.5"></i>
+        <span class="text-[11px] font-semibold">Tasks</span>
+      </button>
+      <button data-tab="crowd" class="nav-btn flex flex-col items-center justify-center py-2 rounded-2xl transition-all text-slate-400 hover:text-white">
+        <i class="fa-solid fa-trophy text-base mb-0.5"></i>
+        <span class="text-[11px] font-semibold">Crowd</span>
+      </button>
+    </nav>
+
+    <!-- Non-blocking Toast Message Box (replaces alert()) -->
+    <div
+      id="toast"
+      class="pointer-events-none fixed sm:absolute top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl glass-gold text-xs font-bold text-amber-200 shadow-xl opacity-0 transition-all duration-200 flex items-center gap-2 whitespace-nowrap"
+    >
+      <i class="fa-solid fa-circle-check text-amber-400"></i>
+      <span id="toast-msg">Saved!</span>
+    </div>
+  </div>
+
+  <!-- ==================== GAME LOGIC ==================== -->
+  <script>
+    const STORAGE_KEY = 'hamster_crowd_tma_v1';
+
+    // League progression definitions
+    const LEAGUES = [
+      { name: 'Bronze', threshold: 0, color: '#d97706' },
+      { name: 'Silver', threshold: 1000, color: '#94a3b8' },
+      { name: 'Gold', threshold: 5000, color: '#facc15' },
+      { name: 'Platinum', threshold: 25000, color: '#38bdf8' },
+      { name: 'Diamond', threshold: 100000, color: '#a855f7' },
+      { name: 'Grandmaster', threshold: 500000, color: '#fb7185' },
+    ];
+
+    // Mock global leaderboard players
+    const MOCK_CROWD = [
+      { name: 'Kasun_LK', flag: '🇱🇰', coins: 642500, pph: 14500 },
+      { name: 'CryptoKingSG', flag: '🇸🇬', coins: 418900, pph: 9800 },
+      { name: 'HamsterQueen', flag: '🇬🇧', coins: 295300, pph: 7200 },
+      { name: 'Nimal_VIP', flag: '🇱🇰', coins: 158000, pph: 4100 },
+      { name: 'SatoshiFan', flag: '🇯🇵', coins: 92400, pph: 2600 },
+      { name: 'TonBuilder', flag: '🇩🇪', coins: 48200, pph: 1500 },
+      { name: 'DiliniTap', flag: '🇱🇰', coins: 19700, pph: 850 },
+      { name: 'MoonRunner', flag: '🇺🇸', coins: 6400, pph: 320 },
+      { name: 'StarterCEO', flag: '🇮🇳', coins: 1500, pph: 100 },
+    ];
+
+    // Default initial state
+    const DEFAULT_STATE = {
+      coins: 0,
+      totalEarned: 0,
+      energy: 1000,
+      maxEnergy: 1000,
+      energyRegen: 3,
+      tapValue: 1,
+      profitPerHour: 0,
+      lastSaveTime: Date.now(),
+      upgrades: {
+        multitap: { level: 0, baseCost: 50, multiplier: 1.85, addTap: 1, title: 'Multi-Tap', desc: '+1 coin per tap', icon: 'fa-hand-pointer', color: 'from-amber-400 to-orange-500' },
+        energy: { level: 0, baseCost: 75, multiplier: 1.9, addEnergy: 250, addRegen: 1, title: 'Energy Tank', desc: '+250 max energy & +1/s regen', icon: 'fa-battery-full', color: 'from-sky-400 to-blue-500' },
+        crowdBot: { level: 0, baseCost: 120, multiplier: 1.75, addPph: 180, title: 'Auto-Tap Crowd Bot', desc: '+180 coins/hour passive', icon: 'fa-robot', color: 'from-emerald-400 to-teal-500' },
+        marketing: { level: 0, baseCost: 300, multiplier: 1.8, addPph: 500, title: 'Telegram Channel Boost', desc: '+500 coins/hour passive', icon: 'fa-bullhorn', color: 'from-purple-400 to-pink-500' },
+        vipClub: { level: 0, baseCost: 1000, multiplier: 1.95, addPph: 1800, title: 'VIP Hamster Syndicate', desc: '+1,800 coins/hour passive', icon: 'fa-gem', color: 'from-yellow-300 to-amber-500' },
+      },
+      tasks: [
+        { id: 'daily', title: 'Daily Check-in Bonus', desc: 'Claim your daily CEO reward', reward: 250, icon: 'fa-calendar-check', done: false },
+        { id: 'tg_channel', title: 'Join Telegram News Channel', desc: 'Follow Hamster Crowd updates', reward: 500, icon: 'fa-paper-plane', done: false },
+        { id: 'invite_3', title: 'Invite 3 Crowd Friends', desc: 'Mock social bonus reward', reward: 1000, icon: 'fa-user-plus', done: false },
+        { id: 'follow_x', title: 'Follow on X (Twitter)', desc: 'Like & repost launch announcement', reward: 400, icon: 'fa-hashtag', done: false },
+      ],
+    };
+
+    let state = loadState();
+    let toastTimer = null;
+
+    // Load saved state from localStorage safely
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+
+        // Merge safely with defaults to prevent missing keys
+        const merged = { ...structuredClone(DEFAULT_STATE), ...parsed };
+        merged.upgrades = { ...structuredClone(DEFAULT_STATE.upgrades), ...(parsed.upgrades || {}) };
+
+        // Offline passive earnings calculation (capped at 3 hours)
+        const now = Date.now();
+        const elapsedSec = Math.min(Math.max(0, (now - (merged.lastSaveTime || now)) / 1000), 10800);
+        if (elapsedSec > 5 && merged.profitPerHour > 0) {
+          const offlineCoins = Math.floor((merged.profitPerHour / 3600) * elapsedSec);
+          if (offlineCoins > 0) {
+            merged.coins += offlineCoins;
+            merged.totalEarned += offlineCoins;
+            setTimeout(() => showToast(`Welcome back! +${formatNum(offlineCoins)} passive coins`), 500);
+          }
+        }
+        // Offline energy regen
+        const regenAmount = Math.floor(elapsedSec * merged.energyRegen);
+        merged.energy = Math.min(merged.maxEnergy, (merged.energy || 0) + regenAmount);
+        merged.lastSaveTime = now;
+        return merged;
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        state.lastSaveTime = Date.now();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save state:', e);
+      }
+    }
+
+    // Utility: Format numbers cleanly
+    function formatNum(num) {
+      return Math.floor(num).toLocaleString('en-US');
+    }
+
+    function formatShort(num) {
+      if (num >= 1_000_000) return (num / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M';
+      if (num >= 1_000) return (num / 1_000).toFixed(1).replace(/\.0$/, '') + 'K';
+      return Math.floor(num).toString();
+    }
+
+    // Non-blocking toast message
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      if (!toast || !msgEl) return;
+      msgEl.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    // Calculate current league info
+    function getLeagueInfo(total) {
+      let currentIdx = 0;
+      for (let i = 0; i < LEAGUES.length; i++) {
+        if (total >= LEAGUES[i].threshold) currentIdx = i;
+      }
+      const current = LEAGUES[currentIdx];
+      const next = LEAGUES[currentIdx + 1] || null;
+      let progress = 100;
+      if (next) {
+        progress = Math.min(100, Math.max(2, ((total - current.threshold) / (next.threshold - current.threshold)) * 100));
+      }
+      return { current, next, index: currentIdx, progress };
+    }
+
+    // Compute player's current rank in mock crowd
+    function getCrowdRank() {
+      const combined = [...MOCK_CROWD, { name: 'You', coins: state.totalEarned, isUser: true }];
+      combined.sort((a, b) => b.coins - a.coins);
+      return combined.findIndex((p) => p.isUser) + 1;
+    }
+
+    // Get upgrade cost
+    function getUpgradeCost(u) {
+      return Math.floor(u.baseCost * Math.pow(u.multiplier, u.level));
+    }
+
+    // Spawn floating "+X" text at pointer position
+    function spawnFloatingText(x, y, text) {
+      const el = document.createElement('div');
+      el.className = 'floating-text text-2xl';
+      el.textContent = text;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 860);
+    }
+
+    // Spawn ripple ring inside coin button
+    function spawnRipple(btn, clientX, clientY) {
+      const rect = btn.getBoundingClientRect();
+      const ripple = document.createElement('span');
+      ripple.className = 'tap-ripple';
+      ripple.style.left = `${clientX - rect.left}px`;
+      ripple.style.top = `${clientY - rect.top}px`;
+      btn.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 460);
+    }
+
+    // Handle Hamster Tap
+    function handleTap(e) {
+      if (state.energy < state.tapValue) {
+        showToast('Low energy! Wait a moment to recharge ⚡');
+        return;
+      }
+
+      const btn = document.getElementById('hamster-tap-btn');
+      const rect = btn.getBoundingClientRect();
+      const x = e.clientX || (rect.left + rect.width / 2);
+      const y = e.clientY || (rect.top + rect.height / 2);
+
+      // Update economy
+      state.coins += state.tapValue;
+      state.totalEarned += state.tapValue;
+      state.energy = Math.max(0, state.energy - state.tapValue);
+
+      // Tactile press animation
+      btn.classList.add('coin-pressed');
+      setTimeout(() => btn.classList.remove('coin-pressed'), 95);
+
+      // Visual feedback
+      spawnFloatingText(x, y - 10, `+${state.tapValue}`);
+      spawnRipple(btn, x, y);
+
+      updateUI();
+      saveState();
+    }
+
+    // Buy an upgrade
+    function buyUpgrade(key) {
+      const u = state.upgrades[key];
+      if (!u) return;
+      const cost = getUpgradeCost(u);
+      if (state.coins < cost) {
+        showToast(`Need ${formatNum(cost - state.coins)} more coins!`);
+        return;
+      }
+
+      state.coins -= cost;
+      u.level += 1;
+
+      if (u.addTap) state.tapValue += u.addTap;
+      if (u.addEnergy) state.maxEnergy += u.addEnergy;
+      if (u.addRegen) state.energyRegen += u.addRegen;
+      if (u.addPph) state.profitPerHour += u.addPph;
+
+      showToast(`Upgraded ${u.title} to Lv.${u.level}! 🎉`);
+      updateUI();
+      renderUpgrades();
+      saveState();
+    }
+
+    // Claim a task reward
+    function claimTask(id) {
+      const task = state.tasks.find((t) => t.id === id);
+      if (!task || task.done) return;
+      task.done = true;
+      state.coins += task.reward;
+      state.totalEarned += task.reward;
+      showToast(`Task complete! +${formatNum(task.reward)} coins 🎁`);
+      updateUI();
+      renderTasks();
+      saveState();
+    }
+
+    // Render Upgrades Tab
+    function renderUpgrades() {
+      const container = document.getElementById('upgrades-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      Object.entries(state.upgrades).forEach(([key, u]) => {
+        const cost = getUpgradeCost(u);
+        const canAfford = state.coins >= cost;
+        const card = document.createElement('div');
+        card.className = 'glass rounded-2xl p-3 flex items-center justify-between gap-3 border border-white/5';
+        card.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 shrink-0 rounded-xl bg-gradient-to-br ${u.color} flex items-center justify-center text-slate-950 shadow-md">
+              <i class="fa-solid ${u.icon} text-lg"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-bold text-white truncate">${u.title}</h3>
+                <span class="px-1.5 py-0.5 rounded-md bg-white/10 text-[10px] font-bold text-amber-300">Lv.${u.level}</span>
+              </div>
+              <p class="text-[11px] text-slate-400 truncate">${u.desc}</p>
+            </div>
+          </div>
+          <button
+            data-upgrade="${key}"
+            class="shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold transition active:scale-95 flex items-center gap-1.5 ${
+              canAfford
+                ? 'bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 shadow-md shadow-amber-500/20'
+                : 'bg-slate-800 text-slate-400 border border-white/5'
+            }"
+          >
+            <i class="fa-solid fa-coins text-[10px]"></i>
+            <span>${formatShort(cost)}</span>
+          </button>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('button[data-upgrade]').forEach((btn) => {
+        btn.addEventListener('click', () => buyUpgrade(btn.dataset.upgrade));
+      });
+    }
+
+    // Render Tasks Tab
+    function renderTasks() {
+      const container = document.getElementById('tasks-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      state.tasks.forEach((t) => {
+        const card = document.createElement('div');
+        card.className = 'glass rounded-2xl p-3 flex items-center justify-between gap-3';
+        card.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 shrink-0 rounded-xl bg-amber-400/15 border border-amber-400/25 flex items-center justify-center text-amber-300">
+              <i class="fa-solid ${t.icon}"></i>
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-white truncate">${t.title}</h3>
+              <p class="text-[11px] text-amber-300 font-semibold">+${formatNum(t.reward)} coins</p>
+            </div>
+          </div>
+          <button
+            data-task="${t.id}"
+            ${t.done ? 'disabled' : ''}
+            class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold transition active:scale-95 ${
+              t.done
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 cursor-default'
+                : 'bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 shadow-md'
+            }"
+          >
+            ${t.done ? '<i class="fa-solid fa-check mr-1"></i>Claimed' : 'Claim'}
+          </button>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('button[data-task]').forEach((btn) => {
+        btn.addEventListener('click', () => claimTask(btn.dataset.task));
+      });
+    }
+
+    // Render Leaderboard / Crowd Tab
+    function renderLeaderboard() {
+      const container = document.getElementById('leaderboard-list');
+      if (!container) return;
+
+      const combined = [
+        ...MOCK_CROWD,
+        { name: 'You (CEO)', flag: '🇱🇰', coins: state.totalEarned, pph: state.profitPerHour, isUser: true },
+      ].sort((a, b) => b.coins - a.coins);
+
+      container.innerHTML = '';
+      combined.forEach((p, idx) => {
+        const rank = idx + 1;
+        const medalColor =
+          rank === 1 ? 'text-yellow-300' : rank === 2 ? 'text-slate-300' : rank === 3 ? 'text-amber-600' : 'text-slate-500';
+        const row = document.createElement('div');
+        row.className = `${
+          p.isUser ? 'glass-gold ring-1 ring-amber-400/50' : 'glass'
+        } rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2`;
+        row.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-6 text-center font-display font-black text-sm ${medalColor}">
+              ${rank <= 3 ? `<i class="fa-solid fa-crown"></i>` : `#${rank}`}
+            </span>
+            <div class="min-w-0">
+              <p class="text-sm font-bold ${p.isUser ? 'text-amber-200' : 'text-white'} truncate">
+                ${p.name} <span class="ml-0.5">${p.flag}</span>
+              </p>
+              <p class="text-[10px] text-slate-400">+${formatShort(p.pph)}/hr profit</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 text-amber-300 font-extrabold text-sm shrink-0">
+            <i class="fa-solid fa-coins text-xs"></i>
+            <span>${formatShort(p.coins)}</span>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    // Update all core HUD values
+    function updateUI() {
+      document.getElementById('coin-balance').textContent = formatNum(state.coins);
+      document.getElementById('upgrades-balance').textContent = formatNum(state.coins);
+      document.getElementById('pph-display').textContent = `+${formatShort(state.profitPerHour)}`;
+      document.getElementById('stat-tap-value').textContent = `+${state.tapValue}`;
+      document.getElementById('stat-crowd-rank').textContent = `#${getCrowdRank()}`;
+
+      // Energy
+      const energyPct = Math.min(100, (state.energy / state.maxEnergy) * 100);
+      document.getElementById('energy-text').textContent = `${Math.floor(state.energy)} / ${state.maxEnergy}`;
+      document.getElementById('energy-regen-text').textContent = state.energyRegen;
+      document.getElementById('energy-bar').style.width = `${energyPct}%`;
+
+      // League
+      const { current, next, index, progress } = getLeagueInfo(state.totalEarned);
+      document.getElementById('league-name').textContent = current.name;
+      document.getElementById('league-badge').style.backgroundColor = current.color;
+      document.getElementById('league-rank-num').textContent = `${index + 1} / ${LEAGUES.length}`;
+      document.getElementById('league-progress-bar').style.width = `${progress}%`;
+      if (next) {
+        document.getElementById('league-progress-text').textContent = `${formatShort(state.totalEarned)} / ${formatShort(next.threshold)}`;
+        document.getElementById('stat-next-league').textContent = formatShort(next.threshold);
+      } else {
+        document.getElementById('league-progress-text').textContent = 'MAX RANK';
+        document.getElementById('stat-next-league').textContent = 'MAX';
+      }
+    }
+
+    // Tab switching
+    function switchTab(tabName) {
+      ['tap', 'upgrades', 'tasks', 'crowd'].forEach((name) => {
+        const el = document.getElementById(`tab-${name}`);
+        if (el) el.classList.toggle('hidden', name !== tabName);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.classList.toggle('bg-amber-400/15', isActive);
+        btn.classList.toggle('text-amber-300', isActive);
+        btn.classList.toggle('text-slate-400', !isActive);
+      });
+
+      if (tabName === 'upgrades') renderUpgrades();
+      if (tabName === 'tasks') renderTasks();
+      if (tabName === 'crowd') renderLeaderboard();
+    }
+
+    // Initialize App
+    window.addEventListener('DOMContentLoaded', () => {
+      const tapBtn = document.getElementById('hamster-tap-btn');
+      tapBtn.addEventListener('click', handleTap);
+
+      // Quick boost button jumps to Mine/Upgrades
+      document.getElementById('quick-boost-btn').addEventListener('click', () => switchTab('upgrades'));
+
+      // Bottom nav listeners
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Game Loop: Energy regen & passive income every 1 second
+      setInterval(() => {
+        let changed = false;
+
+        if (state.energy < state.maxEnergy) {
+          state.energy = Math.min(state.maxEnergy, state.energy + state.energyRegen);
+          changed = true;
+        }
+
+        if (state.profitPerHour > 0) {
+          const perSec = state.profitPerHour / 3600;
+          state.coins += perSec;
+          state.totalEarned += perSec;
+          changed = true;
+        }
+
+        if (changed) {
+          updateUI();
+          saveState();
+        }
+      }, 1000);
+
+      updateUI();
+      renderUpgrades();
+      renderTasks();
+      renderLeaderboard();
+    });
+  </script>
+</body>
+</html>
